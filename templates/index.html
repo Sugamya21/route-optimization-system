@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Route Optimisation System</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: "Segoe UI", sans-serif;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #333;
+        }
+
+        .container {
+            background: #ffffff;
+            width: 420px;
+            padding: 30px;
+            border-radius: 14px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            text-align: center;
+            color: #2c5364;
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 25px;
+        }
+
+        label {
+            font-weight: 600;
+            margin-bottom: 6px;
+            display: block;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 12px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: #2c5364;
+        }
+
+        .add-btn {
+            background: #eee;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            margin-bottom: 15px;
+        }
+
+        .add-btn:hover {
+            background: #ddd;
+        }
+
+        .optimize-btn {
+            width: 100%;
+            padding: 12px;
+            background: #2c5364;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .optimize-btn:hover {
+            background: #1f3b48;
+        }
+
+        .result {
+            margin-top: 25px;
+            background: #f4f6f8;
+            padding: 15px;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .result h3 {
+            margin-top: 0;
+            color: #2c5364;
+        }
+
+        ul {
+            padding-left: 20px;
+        }
+
+        .map-btn {
+            display: inline-block;
+            margin-top: 10px;
+            text-decoration: none;
+            background: #28a745;
+            color: white;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .map-btn:hover {
+            background: #218838;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Route Optimisation</h1>
+
+    <label>Start Location</label>
+    <input type="text" id="start" placeholder="e.g. Shaikpet, Hyderabad">
+
+    <label>Delivery Locations</label>
+    <div id="deliveries">
+        <input type="text" class="delivery" placeholder="Delivery location 1">
+    </div>
+
+    <button class="add-btn" onclick="addDelivery()">+ Add Location</button>
+
+    <button class="optimize-btn" onclick="optimizeRoute()">
+        Optimize Route
+    </button>
+
+    <div class="result" id="result">
+        <h3>Optimized Route</h3>
+        <ul id="routeList"></ul>
+        <p><strong>Total Distance:</strong> <span id="distance"></span></p>
+
+        <div id="mapContainer" style="margin-top:15px;"></div>
+
+    </div>
+</div>
+
+<script>
+    function addDelivery() {
+        const input = document.createElement("input");
+        input.type = "text";
+        input.className = "delivery";
+        input.placeholder = "Delivery location";
+        document.getElementById("deliveries").appendChild(input);
+    }
+
+    async function optimizeRoute() {
+        const start = document.getElementById("start").value.trim();
+        const deliveries = Array.from(document.getElementsByClassName("delivery"))
+            .map(d => d.value.trim())
+            .filter(v => v !== "");
+
+        if (!start || deliveries.length === 0) {
+            alert("Please enter start location and at least one delivery location.");
+            return;
+        }
+
+        const response = await fetch("/optimize", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ start, deliveries })
+        });
+
+        const data = await response.json();
+
+        // Show route list
+        const routeList = document.getElementById("routeList");
+        routeList.innerHTML = "";
+        data.optimized_route.forEach(place => {
+            const li = document.createElement("li");
+            li.textContent = place;
+            routeList.appendChild(li);
+        });
+
+        document.getElementById("distance").textContent =
+            data.total_distance.toFixed(2) + " units";
+
+        document.getElementById("result").style.display = "block";
+
+        // 🔥 THIS IS THE MISSING LINE
+        document.getElementById("mapContainer").innerHTML = data.map_html;
+    }
+</script>
+</body>
+</html>
